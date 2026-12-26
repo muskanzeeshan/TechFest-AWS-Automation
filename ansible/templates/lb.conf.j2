@@ -1,0 +1,15 @@
+upstream techfest {
+{% for host in groups['web'] %}
+    server {{ hostvars[host].ansible_host }}:80;
+{% endfor %}
+}
+
+server {
+    listen 80 default_server;
+
+    location = /favicon.ico { return 204; }
+
+    location / {
+        proxy_pass http://techfest;
+    }
+}

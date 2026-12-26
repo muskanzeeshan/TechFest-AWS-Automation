@@ -1,1 +1,8 @@
-
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+*.pem
+*_key
+*_key.pub
+ansible/inventory.ini

@@ -1,0 +1,60 @@
+- name: Install Nginx on all servers
+  hosts: all
+  become: true
+  tasks:
+    - name: Wait for first boot to finish
+      command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Update packages
+      apt:
+        update_cache: true
+        cache_valid_time: 86400
+        upgrade: dist
+
+    - name: Install Nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Start Nginx
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+- name: Copy the Tech Fest page
+  hosts: web
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Copy web page
+      template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        mode: "0644"
+
+- name: Configure the load balancer
+  hosts: loadbalancer
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Add load balancer config
+      template:
+        src: templates/lb.conf.j2
+        dest: /etc/nginx/conf.d/lb.conf
+        mode: "0644"
+      notify: Reload Nginx
+
+    - name: Remove default site
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload Nginx
+
+  handlers:
+    - name: Reload Nginx
+      service:
+        name: nginx
+        state: reloaded
